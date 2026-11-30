@@ -18,6 +18,8 @@ def validate(line: str) -> list:
     errors = []
     if not line or not line.strip():
         errors.append("roast line is empty")
+    if line != line.strip():
+        errors.append("roast line has leading or trailing whitespace")
     if "\n" in line or "\r" in line:
         errors.append("roast line must be a single line")
     if len(line) > MAX_CHARS:
