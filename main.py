@@ -13,24 +13,42 @@ LINE = "JavaScript: `typeof null` is 'object', and the language has been gasligh
 MAX_CHARS = 160
 
 
-def main() -> int:
-    line = LINE
+def validate(line: str) -> list:
+    """Return a list of gate failures; empty means the line is valid."""
+    errors = []
     if not line or not line.strip():
-        print("error: roast line is empty", file=sys.stderr)
-        return 1
+        errors.append("roast line is empty")
     if "\n" in line or "\r" in line:
-        print("error: roast line must be a single line", file=sys.stderr)
-        return 1
+        errors.append("roast line must be a single line")
     if len(line) > MAX_CHARS:
-        print(f"error: roast line is {len(line)} chars, over the {MAX_CHARS} limit",
+        errors.append(f"roast line is {len(line)} chars, over the {MAX_CHARS} limit")
+    try:
+        line.encode("utf-8")
+    except UnicodeEncodeError:
+        errors.append("roast line is not valid UTF-8")
+    return errors
+
+
+def main() -> int:
+    errors = validate(LINE)
+    if errors:
+        for err in errors:
+            print(f"error: {err}", file=sys.stderr)
+        return 1
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    try:
+        os.makedirs(out_dir, exist_ok=True)
+    except OSError as exc:
+        print(f"error: cannot create output directory {out_dir!r}: {exc}",
               file=sys.stderr)
         return 1
-    line.encode("utf-8")  # gate: must be valid UTF-8
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(line)
+    try:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(LINE)
+    except OSError as exc:
+        print(f"error: cannot write {path!r}: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 
